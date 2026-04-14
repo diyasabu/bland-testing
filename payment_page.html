@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Natural AI — Secure Payment</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f5f5f5;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      color: #1a1a1a;
+    }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 40px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    .logo {
+      font-size: 13px;
+      font-weight: 600;
+      color: #888;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 28px;
+    }
+
+    .amount {
+      font-size: 36px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .description {
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 32px;
+    }
+
+    .divider {
+      border: none;
+      border-top: 1px solid #eee;
+      margin-bottom: 28px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: #555;
+      margin-bottom: 6px;
+      letter-spacing: 0.03em;
+    }
+
+    input {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.15s;
+      margin-bottom: 16px;
+      font-family: inherit;
+    }
+
+    input:focus { border-color: #555; }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .row input { margin-bottom: 0; }
+
+    .row-wrapper { margin-bottom: 16px; }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      background: #1a1a1a;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      margin-top: 8px;
+      font-family: inherit;
+      transition: background 0.15s;
+    }
+
+    button:hover { background: #333; }
+
+    button:disabled {
+      background: #999;
+      cursor: not-allowed;
+    }
+
+    .secure {
+      text-align: center;
+      font-size: 12px;
+      color: #aaa;
+      margin-top: 16px;
+    }
+
+    .success {
+      display: none;
+      text-align: center;
+      padding: 20px 0;
+    }
+
+    .success-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+
+    .success h2 {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .success p {
+      font-size: 14px;
+      color: #666;
+    }
+
+    .error {
+      font-size: 12px;
+      color: #c0392b;
+      margin-top: -10px;
+      margin-bottom: 12px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">Natural AI</div>
+    <div class="amount" id="amount">$100.00</div>
+    <div class="description" id="desc">Invoice #1234 — Eric Johnson</div>
+    <hr class="divider">
+
+    <div id="form">
+      <label>Name on card</label>
+      <input type="text" id="name" placeholder="Eric Johnson" autocomplete="cc-name">
+
+      <label>Card number</label>
+      <input type="text" id="cardnum" placeholder="1234 5678 9012 3456" maxlength="19" autocomplete="cc-number">
+
+      <div class="row-wrapper">
+        <div class="row">
+          <div>
+            <label>Expiry</label>
+            <input type="text" id="expiry" placeholder="MM/YY" maxlength="5" autocomplete="cc-exp">
+          </div>
+          <div>
+            <label>CVV</label>
+            <input type="text" id="cvv" placeholder="123" maxlength="4" autocomplete="cc-csc">
+          </div>
+        </div>
+      </div>
+
+      <label>Billing ZIP</label>
+      <input type="text" id="zip" placeholder="12345" maxlength="5" autocomplete="postal-code">
+
+      <div class="error" id="err">Please fill in all fields.</div>
+
+      <button id="pay-btn" onclick="handlePay()">Pay $100.00</button>
+      <div class="secure">🔒 Secured by Natural AI</div>
+    </div>
+
+    <div class="success" id="success">
+      <div class="success-icon">✓</div>
+      <h2>Payment received</h2>
+      <p>You're all set. A confirmation has been sent to your phone.</p>
+    </div>
+  </div>
+
+  <script>
+    // Read query params to hydrate page dynamically
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('amount')) document.getElementById('amount').textContent = params.get('amount');
+    if (params.get('desc')) document.getElementById('desc').textContent = decodeURIComponent(params.get('desc'));
+    if (params.get('amount')) document.getElementById('pay-btn').textContent = 'Pay ' + params.get('amount');
+
+    // Format card number with spaces
+    document.getElementById('cardnum').addEventListener('input', function(e) {
+      let v = e.target.value.replace(/\D/g, '').substring(0, 16);
+      e.target.value = v.replace(/(.{4})/g, '$1 ').trim();
+    });
+
+    // Format expiry
+    document.getElementById('expiry').addEventListener('input', function(e) {
+      let v = e.target.value.replace(/\D/g, '');
+      if (v.length >= 2) v = v.substring(0,2) + '/' + v.substring(2);
+      e.target.value = v;
+    });
+
+    function handlePay() {
+      const fields = ['name','cardnum','expiry','cvv','zip'];
+      const empty = fields.some(id => !document.getElementById(id).value.trim());
+      const err = document.getElementById('err');
+
+      if (empty) {
+        err.style.display = 'block';
+        return;
+      }
+
+      err.style.display = 'none';
+      const btn = document.getElementById('pay-btn');
+      btn.disabled = true;
+      btn.textContent = 'Processing...';
+
+      setTimeout(() => {
+        document.getElementById('form').style.display = 'none';
+        document.getElementById('success').style.display = 'block';
+      }, 1800);
+    }
+  </script>
+</body>
+</html>
